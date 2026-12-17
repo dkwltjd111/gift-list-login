@@ -16,10 +16,16 @@ let session = null, refreshTimer, auditVersion = 0;
 let cards = new Map(), panels = [], groupCounts = new Map();
 let myActions = new Map(), teamActions = null, pendingActions = new Map();
 let openPopover = null, popoverPinned = false;
-const initialFilters = () => ({ cat: 'all', month: 'all', sort: 'comments', flags: new Set(), priceMin: null, priceMax: null });
+const initialFilters = () => ({ cat: 'all', month: 'all', sortKeys: ['comments'], flags: new Set(), priceMin: null, priceMax: null });
 let state = initialFilters();
 const expandedGroups = new Set();
 const defaultMonthOptions = [...$("monthSelect").options];
+const SESSION_KEY = 'gift-list-session';
+function saveSession(s){ try{ localStorage.setItem(SESSION_KEY, JSON.stringify({token:s.token,refreshToken:s.refreshToken,me:s.me})); }catch{} }
+function clearSavedSession(){ try{ localStorage.removeItem(SESSION_KEY); }catch{} }
+function showSkeleton(){ const sk=$("skeleton"); if(!sk.children.length){ for(let i=0;i<8;i++){ const d=document.createElement('div'); d.className='skeleton-card'; d.innerHTML='<div class="skeleton-block skeleton-img"></div><div class="skeleton-block skeleton-line"></div><div class="skeleton-block skeleton-line short"></div>'; sk.appendChild(d);} } sk.hidden=false; }
+function hideSkeleton(){ $("skeleton").hidden=true; }
+function renderSortChips(){ document.querySelectorAll('#sortChips .sortchip').forEach(b=>{ const i=state.sortKeys.indexOf(b.dataset.sort); b.classList.toggle('on',i>=0); const badge=b.querySelector('.sortbadge'); badge.hidden=i<0; badge.textContent=i>=0?String(i+1):''; }); }
 
 function showText(element, text) {
   element.textContent = text;
@@ -43,6 +49,7 @@ function refreshSession(s) {
     if (!isCurrent(s) || !data.access_token || !data.refresh_token) return false;
     s.token = data.access_token;
     s.refreshToken = data.refresh_token;
+    saveSession(s);
     return true;
   })().finally(() => { s.refreshWork = null; });
   return s.refreshWork;
@@ -207,7 +214,12 @@ async function login(e) {
   e.preventDefault();
   if ($("loginBtn").disabled) return;
   $("loginBtn").disabled = true;
+  $("loginBtn").textContent = "로그인 중";
   showText($("loginErr"), "");
+  $("login").hidden = true;
+  app.hidden = false;
+  grid.hidden = true;
+  showSkeleton();
   let s;
   try {
     if (!cfg?.supabaseUrl || !cfg?.anonKey) throw new Error("서비스 설정을 불러오지 못했습니다.");
@@ -220,15 +232,20 @@ async function login(e) {
     const data = await r.json();
     if (typeof data.token !== "string" || !data.token || (typeof data.user?.name !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.user?.id))) throw new Error("로그인 응답을 확인하지 못했습니다.");
     s = session = { token: data.token, refreshToken: data.refresh_token || null, me: data.user, abort: new AbortController() };
+    saveSession(s);
     try { await enter(s); }
     catch {
       if (isCurrent(s)) endSession("후보 리스트를 불러오지 못했습니다. 다시 로그인해 주세요.", false);
     }
   } catch (error) {
+    hideSkeleton();
+    app.hidden = true;
+    $("login").hidden = false;
     showText($("loginErr"), error instanceof TypeError ? "서버에 연결하지 못했습니다. 다시 시도해 주세요." : error.message);
   } finally {
     $("pw").value = "";
     $("loginBtn").disabled = false;
+    $("loginBtn").textContent = "들어가기";
   }
 }
 async function enter(s) {
@@ -245,7 +262,8 @@ async function enter(s) {
   grid.before(...beforeGrid);
   grid.after(...afterGrid);
   grid.replaceChildren(...[...cards.values()].map(card => card.el));
-  sortCards('comments');
+  sortByKeys(state.sortKeys);
+  hideSkeleton();
   fillMonths();
   $("who").textContent = s.me.name + (s.me.is_admin === true ? " (관리자)" : "");
   $("adminBtn").hidden = s.me.is_admin !== true;
@@ -257,6 +275,8 @@ async function enter(s) {
   await refreshTeamActions(s);
 }
 function endSession(message = '', focus = true) {
+  clearSavedSession();
+  hideSkeleton();
   const previous = session;
   session = null;
   if (previous) {
@@ -279,7 +299,7 @@ function endSession(message = '', focus = true) {
   expandedGroups.clear();
   $("monthSelect").replaceChildren(...defaultMonthOptions);
   $("monthSelect").value = 'all';
-  $("sortSelect").value = 'comments';
+  renderSortChips();
   $("priceMin").value = $("priceMax").value = '';
   $("favCount").textContent = $("hiddenCount").textContent = '0';
   $("filterbar").querySelectorAll('.segment[data-group] button').forEach(b => b.classList.toggle('on', b.dataset.v === 'all'));
@@ -331,15 +351,18 @@ function followerVal(c){
   const n=/^\d+$/.test(text)?Number(text):NaN;
   return Number.isSafeInteger(n)&&n>0?n:null;
 }
-function sortByFollowers(k){
-  const desc=k==='followers_desc';
+function sortByKeys(keys){
   const groups=new Map(),blocks=[];
+  const val=(m,k)=>k==='comments'?m.comments:k==='likes'?m.likes:m.count;
+  const cmpKey=(a,b,k)=>{
+    const va=val(a,k),vb=val(b,k);
+    if(va===null&&vb!==null)return 1;
+    if(vb===null&&va!==null)return -1;
+    if(va===null||vb===null||va===vb)return 0;
+    return k==='followers_asc'?va-vb:vb-va;
+  };
   const compare=(a,b)=>{
-    if(a.count!==b.count){
-      if(a.count===null)return 1;
-      if(b.count===null)return -1;
-      return desc?b.count-a.count:a.count-b.count;
-    }
+    for(const k of keys){ const r=cmpKey(a,b,k); if(r)return r; }
     return b.comments-a.comments||b.likes-a.likes||a.index-b.index;
   };
   [...grid.children].forEach((el,index)=>{
@@ -350,25 +373,13 @@ function sortByFollowers(k){
     groups.get(g).push(meta);
   });
   for(const block of blocks)block.sort(compare);
-  blocks.sort((a,b)=>compare(a[0],b[0]));
+  const rep=block=>{ // group representative per first key direction
+    const k=keys[0]; if(!k)return block[0];
+    return [...block].sort((a,b)=>cmpKey(a,b,k))[0];
+  };
+  blocks.sort((a,b)=>compare(rep(a),rep(b)));
   showPopover(null);
   for(const block of blocks)for(const {el} of block)grid.appendChild(el);
-}
-function sortCards(k){
-  if(k==='followers_desc'||k==='followers_asc'){sortByFollowers(k);return;}
-  const list=[...grid.children];
-  const groupKey=Object.create(null);
-  list.forEach(c=>{const g=c.dataset.group;const v=+c.dataset[k]||0;if(g)groupKey[g]=Math.max(groupKey[g]||0,v);});
-  showPopover(null);
-  list.sort((a,b)=>{
-    const ka=a.dataset.group?groupKey[a.dataset.group]:(+a.dataset[k]||0);
-    const kb=b.dataset.group?groupKey[b.dataset.group]:(+b.dataset[k]||0);
-    if(kb!==ka)return kb-ka;
-    const ga=a.dataset.group||'',gb=b.dataset.group||'';
-    if(ga!==gb)return ga<gb?-1:1;
-    if((+b.dataset[k]||0)!==(+a.dataset[k]||0))return (+b.dataset[k]||0)-(+a.dataset[k]||0);
-    const alt=k==='comments'?'likes':'comments';return (+b.dataset[alt]||0)-(+a.dataset[alt]||0);
-  }).forEach(c=>grid.appendChild(c));
 }
 function fillMonths(){
   const sel=$("monthSelect");
@@ -390,7 +401,15 @@ $("filterbar").querySelectorAll('button.toggle').forEach(b=>b.onclick=()=>{
   else state.flags.delete(b.dataset.flag);
   apply();
 });
-$("sortSelect").addEventListener('change',e=>{state.sort=e.target.value;sortCards(state.sort);apply();});
+document.querySelectorAll('#sortChips .sortchip').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.sort;
+  const i=state.sortKeys.indexOf(k);
+  if(i>=0)state.sortKeys.splice(i,1); else state.sortKeys.push(k);
+  renderSortChips();
+  sortByKeys(state.sortKeys);
+  apply();
+}));
+renderSortChips();
 $("monthSelect").addEventListener('change',e=>{state.month=e.target.value;apply();});
 {
   const minEl=$("priceMin"),maxEl=$("priceMax");
@@ -599,4 +618,19 @@ $("loginForm").addEventListener('submit', login);
 $("logoutBtn").addEventListener('click', () => endSession());
 $("teamRetry").addEventListener('click', () => refreshTeamActions(session));
 window.addEventListener('focus', () => { if (!app.hidden) refreshTeamActions(session); });
-window.addEventListener('pagehide', e => { if (e.persisted && session) endSession('', false); });
+
+// 저장된 세션이 있으면 비밀번호 없이 바로 진입
+(async () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if (!saved?.token || !saved?.me?.id) return;
+    $("login").hidden = true;
+    app.hidden = false;
+    grid.hidden = true;
+    showSkeleton();
+    const s = session = { token: saved.token, refreshToken: saved.refreshToken || null, me: saved.me, abort: new AbortController() };
+    await enter(s);
+  } catch {
+    endSession('', false);
+  }
+})();
