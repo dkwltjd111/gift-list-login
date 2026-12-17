@@ -119,6 +119,7 @@ function parseCardRows(rows) {
     const like = bar?.querySelector('button.favbtn'), hide = bar?.querySelector('button.hidebtn');
     if (parsed.has(id) || extra || !el?.matches('article.card') || !like || !hide || el.querySelector('[id], article')) throw new Error("잘못된 카드 HTML");
     el.dataset.cardId = id;
+    el._originalPosition = index;
     const group = el.dataset.group;
     if (group) counts.set(group, (counts.get(group) || 0) + 1);
     parsed.set(id, { el, like: addTeamControl(like, 'like', index), hide: addTeamControl(hide, 'hide', index) });
@@ -325,7 +326,36 @@ function apply(){
   });
   if (openPopover?.closest('.card').style.display === 'none') showPopover(null);
 }
+function followerVal(c){
+  const text=c.querySelector('div.sellerbar .followers b')?.textContent.trim().replace(/,/g,'')||'';
+  const n=/^\d+$/.test(text)?Number(text):NaN;
+  return Number.isSafeInteger(n)&&n>0?n:null;
+}
+function sortByFollowers(k){
+  const desc=k==='followers_desc';
+  const groups=new Map(),blocks=[];
+  const compare=(a,b)=>{
+    if(a.count!==b.count){
+      if(a.count===null)return 1;
+      if(b.count===null)return -1;
+      return desc?b.count-a.count:a.count-b.count;
+    }
+    return b.comments-a.comments||b.likes-a.likes||a.index-b.index;
+  };
+  [...grid.children].forEach((el,index)=>{
+    const g=el.dataset.group;
+    const meta={el,count:followerVal(el),comments:+el.dataset.comments||0,likes:+el.dataset.likes||0,index:el._originalPosition??index};
+    if(!g){blocks.push([meta]);return;}
+    if(!groups.has(g)){const block=[];groups.set(g,block);blocks.push(block);}
+    groups.get(g).push(meta);
+  });
+  for(const block of blocks)block.sort(compare);
+  blocks.sort((a,b)=>compare(a[0],b[0]));
+  showPopover(null);
+  for(const block of blocks)for(const {el} of block)grid.appendChild(el);
+}
 function sortCards(k){
+  if(k==='followers_desc'||k==='followers_asc'){sortByFollowers(k);return;}
   const list=[...grid.children];
   const groupKey=Object.create(null);
   list.forEach(c=>{const g=c.dataset.group;const v=+c.dataset[k]||0;if(g)groupKey[g]=Math.max(groupKey[g]||0,v);});

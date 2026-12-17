@@ -24,7 +24,7 @@
 <span class="pricefilter"><span class="plabel">시중가</span><input id="priceMin" inputmode="numeric" placeholder="최소" aria-label="시중가 최소"><span>~</span><input id="priceMax" inputmode="numeric" placeholder="최대" aria-label="시중가 최대"><span>원</span><button id="priceApply" type="button">적용</button><button id="priceClear" class="pclear" type="button" aria-label="금액 필터 초기화" title="초기화">×</button></span>
 <button class="toggle switchbtn" data-flag="fav" type="button" aria-pressed="false"><span>찜한 것만 (<span id="favCount">0</span>)</span><span class="switch"><span class="knob"></span></span></button>
 <button class="toggle switchbtn" data-flag="hidden" type="button" aria-pressed="false"><span>숨긴 것 보기 (<span id="hiddenCount">0</span>)</span><span class="switch"><span class="knob"></span></span></button>
-<span class="sortwrap"><select id="sortSelect" aria-label="정렬"><option value="comments" selected>댓글순</option><option value="likes">좋아요순</option></select></span>
+<span class="sortwrap"><select id="sortSelect" aria-label="정렬"><option value="comments" selected>댓글순</option><option value="likes">좋아요순</option><option value="followers_desc">팔로워 많은 순</option><option value="followers_asc">팔로워 적은 순</option></select></span>
 </div>
 </div>
 
@@ -39,5 +39,5 @@
 <div class="grid" id="grid" aria-label="사은품 후보" hidden></div>
 <!-- Protected details and footer go directly after the grid. -->
 </main>
-<script src="config.js"></script><script type="module" src="app.js?v=20261217-1347"></script>
+<script src="config.js"></script><script type="module" src="app.js?v=20261217-followers"></script>
 </body></html>
