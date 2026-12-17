@@ -1,33 +1,43 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>사은품 후보 리스트</title><link rel="stylesheet" href="styles.css"></head>
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>인스타 공구 사은품 후보 리스트 · 2026-12-17</title><link rel="stylesheet" href="styles.css?v=20261217-1347"></head>
 <body>
-<section id="login" class="login">
+<section id="login" class="login wrap">
   <h1>사은품 후보 리스트</h1>
-  <p>비밀번호를 입력하세요.</p>
-  <input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호">
-  <button id="loginBtn">들어가기</button>
-  <p id="loginErr" class="err"></p>
+  <form id="loginForm" class="panel login-panel">
+    <label for="pw">비밀번호를 입력하세요.</label>
+    <div class="login-row"><input id="pw" type="password" required maxlength="200" autocomplete="current-password" placeholder="비밀번호"><button id="loginBtn" class="ghostbtn" type="submit">들어가기</button></div>
+    <p id="loginErr" class="status-error" role="alert" hidden></p>
+  </form>
 </section>
-<main id="app" hidden>
-  <header>
-    <h1>사은품 후보 리스트</h1>
-    <span id="who"></span>
-    <select id="cat"><option value="">전체</option><option>주방</option><option>가전</option><option>생활</option></select>
-    <select id="month"><option value="">전체 기간</option></select>
-    <label><input type="checkbox" id="onlyLike"> 팀 좋아요만</label>
-    <label><input type="checkbox" id="showHidden"> 숨긴 것 보기</label>
-    <button id="adminBtn" hidden>관리자 내역</button>
-    <button id="logoutBtn">나가기</button>
-  </header>
-  <div class="team-info">
-    <p class="meta">버튼은 내 행동만 바꾸고, 숫자는 팀 전체 인원입니다. 숫자를 누르면 이름을 볼 수 있어요.</p>
-    <div class="team-status"><span id="teamStatus" role="status"></span><button id="teamRetry" type="button" hidden>다시 시도</button></div>
-    <p id="actionErr" role="alert"></p>
-  </div>
-  <section id="admin" hidden><h2>사용자 행동 내역</h2><table id="logTable">
-    <thead><tr><th>시각</th><th>사용자</th><th>카드</th><th>행동</th></tr></thead><tbody></tbody></table></section>
-  <section id="grid" class="grid" tabindex="-1" aria-label="사은품 후보"></section>
+<main id="app" class="wrap" hidden>
+  <div class="sessionbar"><span id="who"></span><button id="adminBtn" class="ghostbtn" type="button" aria-controls="admin" aria-expanded="false" hidden>관리자 내역</button><button id="logoutBtn" class="ghostbtn" type="button">나가기</button></div>
+<div class="titlerow"><h1>사은품 후보 리스트</h1><div class="titlebtns"><button id="sellerToggle" class="ghostbtn" type="button">셀러 리스트</button><button id="viewToggle" class="ghostbtn" type="button">기준·작업 방식</button></div></div>
+<p class="updated">최종 업데이트: 12/17(목)</p>
+<div class="filterbar" id="filterbar">
+<div class="filterrow">
+<div class="segment" data-group="cat"><button data-v="all" class="on">전체</button><button data-v="주방">주방</button><button data-v="가전">가전</button><button data-v="생활">생활</button></div>
+<span class="monthfilter"><label class="plabel" for="monthSelect">기간</label><select id="monthSelect" aria-label="기간 선택"><option value="all" selected>전체 기간</option><option value="2026-12">2026년 12월</option></select></span>
+<span class="pricefilter"><span class="plabel">시중가</span><input id="priceMin" inputmode="numeric" placeholder="최소" aria-label="시중가 최소"><span>~</span><input id="priceMax" inputmode="numeric" placeholder="최대" aria-label="시중가 최대"><span>원</span><button id="priceApply" type="button">적용</button><button id="priceClear" class="pclear" type="button" aria-label="금액 필터 초기화" title="초기화">×</button></span>
+<button class="toggle switchbtn" data-flag="fav" type="button" aria-pressed="false"><span>찜한 것만 (<span id="favCount">0</span>)</span><span class="switch"><span class="knob"></span></span></button>
+<button class="toggle switchbtn" data-flag="hidden" type="button" aria-pressed="false"><span>숨긴 것 보기 (<span id="hiddenCount">0</span>)</span><span class="switch"><span class="knob"></span></span></button>
+<span class="sortwrap"><select id="sortSelect" aria-label="정렬"><option value="comments" selected>댓글순</option><option value="likes">좋아요순</option></select></span>
+</div>
+</div>
+
+<section id="admin" class="panel" hidden>
+  <h2>사용자 행동 내역</h2>
+  <p id="adminStatus" role="status" hidden></p>
+  <div class="audit-table"><table id="logTable"><thead><tr><th scope="col">시각</th><th scope="col">사용자</th><th scope="col">카드</th><th scope="col">행동</th></tr></thead><tbody></tbody></table></div>
+</section>
+<div id="teamNotice" class="team-notice" hidden><span id="teamStatus" role="status"></span> <button id="teamRetry" class="ghostbtn" type="button" hidden>다시 시도</button></div>
+<p id="actionErr" class="team-notice status-error" role="alert" hidden></p>
+<!-- Protected guide and seller fragments go directly before the grid. -->
+<div class="grid" id="grid" aria-label="사은품 후보" hidden></div>
+<!-- Protected details and footer go directly after the grid. -->
 </main>
-<script src="config.js"></script><script type="module" src="app.js"></script>
+<script src="config.js"></script><script type="module" src="app.js?v=20261217-1347"></script>
 </body></html>
