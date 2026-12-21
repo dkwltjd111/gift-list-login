@@ -138,9 +138,9 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
 .monthfilter{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .monthfilter .plabel{font-weight:600;color:var(--ink)}
-#monthSelect{border:1px solid var(--line2);background:#fff;border-radius:999px;padding:7px 12px;cursor:pointer;font-size:13px;font-family:inherit;color:var(--ink)}
-#monthSelect:hover{border-color:var(--ink)}
-#monthSelect:focus{outline:none;border-color:var(--ink)}
+#yearSelect,#monthSelect{border:1px solid var(--line2);background:#fff;border-radius:999px;padding:7px 12px;cursor:pointer;font-size:13px;font-family:inherit;color:var(--ink)}
+#yearSelect,#monthSelect:hover{border-color:var(--ink)}
+#yearSelect,#monthSelect:focus{outline:none;border-color:var(--ink)}
 
 .titlebtns{display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}
 .updated{color:var(--muted);font-size:14px;margin:2px 0 0}
