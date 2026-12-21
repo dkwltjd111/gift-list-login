@@ -512,7 +512,9 @@ function apply(){
   renderCategoryCounts(teamActions?results:undefined);
   // DOM 배치: 대표 카드 순서대로, 펼친 그룹 멤버는 대표 아래 전체 너비 패널에
   const nodes=[];
+  const panelSet=new Set(panelMembers);
   for(const c of sortedCards){
+    if(panelSet.has(c)) continue; // 펼친 멤버는 대표 아래 패널에 배치되므로 숨기지 않음
     if(!visible.has(c)) { c.style.display='none'; continue; }
     c.style.display='flex';
     nodes.push(c);
