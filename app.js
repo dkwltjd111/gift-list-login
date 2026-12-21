@@ -20,6 +20,7 @@ const initialFilters = () => ({ cat: 'all', month: 'all', sortKeys: ['comments']
 let state = initialFilters();
 const expandedGroups = new Set();
 const defaultMonthOptions = [...$("monthSelect").options];
+const categoryButtons = [...$("filterbar").querySelectorAll('.segment[data-group="cat"] button[data-v]')];
 const SESSION_KEY = 'gift-list-session';
 function saveSession(s){ try{ localStorage.setItem(SESSION_KEY, JSON.stringify({token:s.token,refreshToken:s.refreshToken,me:s.me})); }catch{} }
 function clearSavedSession(){ try{ localStorage.removeItem(SESSION_KEY); }catch{} }
@@ -302,6 +303,7 @@ function endSession(message = '', focus = true) {
   renderSortChips();
   $("priceMin").value = $("priceMax").value = '';
   $("favCount").textContent = $("hiddenCount").textContent = '0';
+  renderCategoryCounts();
   $("filterbar").querySelectorAll('.segment[data-group] button').forEach(b => b.classList.toggle('on', b.dataset.v === 'all'));
   $("filterbar").querySelectorAll('button.toggle').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });
   setView('list', false);
@@ -314,8 +316,8 @@ function endSession(message = '', focus = true) {
 }
 
 // 13:47 list matching/group/sort behavior; fav and hidden now come from the shared team state.
-function matches(c){
-  let show=(state.cat==='all'||c.dataset.cat===state.cat);
+function matchesCommonFilters(c){
+  let show=true;
   if(show&&state.month!=='all'){
     show=(c.dataset.start||'').slice(0,7)===state.month;
   }
@@ -327,18 +329,38 @@ function matches(c){
   if(show)show=state.flags.has('hidden')?teamCount(c.dataset.cardId, 'hide')>0:teamCount(c.dataset.cardId, 'hide')===0;
   return show;
 }
+function renderCategoryCounts(results){
+  for(const button of categoryButtons){
+    const counter=button.querySelector('.category-count');
+    const result=results?.get(button.dataset.v);
+    const text=result?' '+result.count.toLocaleString('ko-KR'):'';
+    if(counter.textContent!==text)counter.textContent=text;
+    counter.hidden=!result;
+  }
+}
 function apply(){
-  const list=[...grid.children];
-  const match=new Map(list.map(c=>[c,matches(c)]));
-  const groupFirstShown=new Set();
-  list.forEach(c=>{
-    let show=match.get(c);
-    const g=c.dataset.group;
-    if(show&&g&&!expandedGroups.has(g)){
-      if(groupFirstShown.has(g))show=false; else groupFirstShown.add(g);
+  const results=new Map(categoryButtons.map(b=>[b.dataset.v,{count:0,groups:new Set()}]));
+  function include(result, collapsedGroup){
+    if(!result)return false;
+    if(collapsedGroup){
+      if(result.groups.has(collapsedGroup))return false;
+      result.groups.add(collapsedGroup);
+    }
+    result.count++;
+    return true;
+  }
+  for(const c of grid.children){
+    let show=false;
+    if(matchesCommonFilters(c)){
+      const {cat,group}=c.dataset;
+      const collapsedGroup=group&&!expandedGroups.has(group)?group:null;
+      const inAll=include(results.get('all'),collapsedGroup);
+      const inCategory=cat!=='all'&&include(results.get(cat),collapsedGroup);
+      show=state.cat==='all'?inAll:state.cat===cat&&inCategory;
     }
     c.style.display=show?'flex':'none';
-  });
+  }
+  renderCategoryCounts(teamActions?results:undefined);
   grid.querySelectorAll('[data-groupbtn]').forEach(b=>{
     const g=b.dataset.groupbtn;
     const total=groupCounts.get(g)||0;
