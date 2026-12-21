@@ -16,7 +16,7 @@
 <main id="app" class="wrap" hidden>
   <div class="sessionbar"><span id="who"></span><button id="adminBtn" class="ghostbtn" type="button" aria-controls="admin" aria-expanded="false" hidden>관리자 내역</button><button id="logoutBtn" class="ghostbtn" type="button">나가기</button></div>
 <div class="titlerow"><h1>사은품 후보 리스트</h1><div class="titlebtns"><button id="sellerToggle" class="ghostbtn" type="button">셀러 리스트</button><button id="viewToggle" class="ghostbtn" type="button">기준·작업 방식</button></div></div>
-<p class="updated">최종 업데이트: 12/17(목)</p>
+<p class="updated" id="updatedDate">최종 업데이트: 12/17(목)</p>
 <div class="filterbar" id="filterbar">
 <div class="filterrow">
 <div class="segment" data-group="cat"><button data-v="all" class="on">전체<span class="category-count" hidden></span></button><button data-v="주방">주방<span class="category-count" hidden></span></button><button data-v="가전">가전<span class="category-count" hidden></span></button><button data-v="생활">생활<span class="category-count" hidden></span></button></div>
@@ -40,5 +40,5 @@
 <div class="grid" id="grid" aria-label="사은품 후보" hidden></div>
 <!-- Protected details and footer go directly after the grid. -->
 </main>
-<script src="config.js"></script><script type="module" src="app.js?v=20261221-fav-sort"></script>
+<script src="config.js"></script><script type="module" src="app.js?v=20261221-auto-date"></script>
 </body></html>
