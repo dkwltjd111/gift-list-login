@@ -28,6 +28,15 @@ function showSkeleton(){ const sk=$("skeleton"); if(!sk.children.length){ for(le
 function hideSkeleton(){ $("skeleton").hidden=true; }
 function renderSortChips(){ document.querySelectorAll('#sortChips .sortchip').forEach(b=>{ const i=state.sortKeys.indexOf(b.dataset.sort); b.classList.toggle('on',i>=0); const badge=b.querySelector('.sortbadge'); badge.hidden=i<0; badge.textContent=i>=0?String(i+1):''; }); }
 
+function updateUpdatedDate() {
+  const latest = [...cards.values()]     .map(card => card.el.dataset.upload || '')     .filter(value => /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/.test(value))     .sort()     .at(-1);
+  if (!latest) return;
+  const [year, month, day] = latest.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return;
+  const weekday = '일월화수목금토'[date.getUTCDay()];
+  document.getElementById('updatedDate').textContent = '최종 업데이트: ' + month + '/' + day + '(' + weekday + ')';
+
+}
 function showText(element, text) {
   element.textContent = text;
   element.hidden = !text;
@@ -313,7 +322,7 @@ async function enter(s) {
   const catalog = parseCardRows(cardRows);
   const privatePanels = parsePanels(panelRows);
   myActions = parseOwnActions(actRows);
-  cards = catalog.parsed;
+  cards = catalog.parsed; updateUpdatedDate();
   groupCounts = catalog.counts;
   const beforeGrid = [...privatePanels.get('guide'), ...privatePanels.get('sellers')];
   const afterGrid = privatePanels.get('extras');
