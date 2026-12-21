@@ -16,10 +16,10 @@ let session = null, refreshTimer, auditVersion = 0;
 let cards = new Map(), panels = [], groupCounts = new Map();
 let myActions = new Map(), teamActions = null, pendingActions = new Map();
 let openPopover = null, popoverPinned = false;
-const initialFilters = () => ({ cat: 'all', month: 'all', sortKeys: ['comments'], flags: new Set(), priceMin: null, priceMax: null });
+const initialFilters = () => ({ cat: 'all', year: 'all', month: 'all', sortKeys: ['comments'], flags: new Set(), priceMin: null, priceMax: null });
 let state = initialFilters();
 const expandedGroups = new Set();
-const defaultMonthOptions = [...$("monthSelect").options];
+const defaultYearOptions = [...$("yearSelect").options]; const defaultMonthOptions = [...$("monthSelect").options];
 const categoryButtons = [...$("filterbar").querySelectorAll('.segment[data-group="cat"] button[data-v]')];
 const SESSION_KEY = 'gift-list-session';
 function saveSession(s){ try{ localStorage.setItem(SESSION_KEY, JSON.stringify({token:s.token,refreshToken:s.refreshToken,me:s.me})); }catch{} }
@@ -341,7 +341,7 @@ async function enter(s) {
   grid.replaceChildren(...[...cards.values()].map(card => card.el));
   applySort();
   hideSkeleton();
-  fillMonths();
+  fillPeriods();
   $("who").textContent = s.me.name + (s.me.is_admin === true ? " (관리자)" : "");
   $("adminBtn").hidden = s.me.is_admin !== true;
   $("login").hidden = true;
@@ -374,7 +374,7 @@ function endSession(message = '', focus = true) {
   $("who").textContent = "";
   state = initialFilters();
   expandedGroups.clear();
-  $("monthSelect").replaceChildren(...defaultMonthOptions);
+  $("yearSelect").replaceChildren(...defaultYearOptions); $("yearSelect").value = 'all'; $("monthSelect").replaceChildren(...defaultMonthOptions);
   $("monthSelect").value = 'all';
   renderSortChips();
   $("priceMin").value = $("priceMax").value = '';
@@ -394,8 +394,8 @@ function endSession(message = '', focus = true) {
 // 13:47 list matching/group/sort behavior; fav and hidden now come from the shared team state.
 function matchesCommonFilters(c){
   let show=true;
-  if(show&&state.month!=='all'){
-    show=(c.dataset.start||'').slice(0,7)===state.month;
+  if(show&&(state.year!=='all'||state.month!=='all')){
+    const upload=(c.dataset.upload||'').slice(0,7); show=MONTH.test(upload)&&(state.year==='all'||upload.slice(0,4)===state.year)&&(state.month==='all'||upload.slice(5,7)===state.month);
   }
   if(show&&(state.priceMin!==null||state.priceMax!==null)){
     const mp=parseInt(c.dataset.market,10);
@@ -479,10 +479,10 @@ function sortByKeys(keys){
   showPopover(null);
   for(const block of blocks)for(const {el} of block)grid.appendChild(el);
 }
-function applySort(){ sortByKeys(state.flags.has('fav')?['teamLikes','comments']:state.sortKeys); }function fillMonths(){
+function applySort(){ sortByKeys(state.flags.has('fav')?['teamLikes','comments']:state.sortKeys); }function uploadMonths(){ return [...grid.children].map(c=>(c.dataset.upload||'').slice(0,7)).filter(m=>MONTH.test(m)); } function fillMonthOptions(){
   const sel=$("monthSelect");
-  const months=[...new Set([...grid.children].map(c=>(c.dataset.start||'').slice(0,7)).filter(m=>MONTH.test(m)))].sort().reverse();
-  months.forEach(m=>{if(sel.querySelector('option[value="'+m+'"]'))return;const o=document.createElement('option');o.value=m;o.textContent=m.slice(0,4)+'년 '+parseInt(m.slice(5),10)+'월';sel.appendChild(o);});
+  const months=[...new Set(uploadMonths().filter(m=>state.year==='all'||m.slice(0,4)===state.year).map(m=>m.slice(5,7)))].sort(); sel.replaceChildren(...defaultMonthOptions);
+  months.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=parseInt(m,10)+'월';sel.appendChild(o);}); if(!months.includes(state.month))state.month='all'; sel.value=state.month; } function fillPeriods(){ const sel=$("yearSelect"); const years=[...new Set(uploadMonths().map(m=>m.slice(0,4)))].sort().reverse(); sel.replaceChildren(...defaultYearOptions); years.forEach(y=>{const o=document.createElement('option');o.value=y;o.textContent=y+'년';sel.appendChild(o);}); if(!years.includes(state.year))state.year='all'; sel.value=state.year; fillMonthOptions();
 }
 $("filterbar").querySelectorAll('.segment[data-group]').forEach(row=>{
   row.querySelectorAll('button').forEach(b=>b.onclick=()=>{
@@ -508,7 +508,7 @@ document.querySelectorAll('#sortChips .sortchip').forEach(b=>b.addEventListener(
   apply();
 }));
 renderSortChips();
-$("monthSelect").addEventListener('change',e=>{state.month=e.target.value;apply();});
+$("yearSelect").addEventListener('change',e=>{state.year=e.target.value;fillMonthOptions();apply();}); $("monthSelect").addEventListener('change',e=>{state.month=e.target.value;apply();});
 {
   const minEl=$("priceMin"),maxEl=$("priceMax");
   function fmt(el){const v=el.value.replace(/[^0-9]/g,'');el.value=v?parseInt(v,10).toLocaleString('ko-KR'):'';}
