@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const app = $("app"), grid = $("grid"), auditBody = $("logTable").tBodies[0];
 const MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 const paths = {
-  cards: "/rest/v1/ui_cards?select=card_id,position,html&order=position.asc",
+  cards: "/rest/v1/ui_cards?select=card_id,position,html&order=position.asc,card_id.asc",
   panels: "/rest/v1/ui_panels?select=panel_id,html",
   actions: "/rest/v1/user_actions?select=card_id,action",
   team: "/rest/v1/rpc/get_team_actions",
@@ -75,6 +75,15 @@ async function authorized(s, path, opts = {}) {
   if (r.status === 401 && isCurrent(s)) endSession("로그인이 만료되었습니다. 다시 들어와 주세요.");
   if (!r.ok || !isCurrent(s)) throw new Error("서버 요청을 완료하지 못했습니다.");
   return r;
+}
+/* ui_cards can exceed the default 1,000-row cap, so page through all rows with limit/offset. */
+async function readCardRows(s) {
+  const pageSize = 500, rows = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const page = await readRows(s, paths.cards + "&limit=" + pageSize + "&offset=" + offset);
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
 }
 async function readRows(s, path) {
   const rows = await (await authorized(s, path)).json();
@@ -317,7 +326,7 @@ async function login(e) {
   }
 }
 async function enter(s) {
-  const [cardRows, panelRows, actRows] = await Promise.all([readRows(s, paths.cards), readRows(s, paths.panels), readRows(s, paths.actions + "&user_id=eq." + encodeURIComponent(s.me.id))]);
+  const [cardRows, panelRows, actRows] = await Promise.all([readCardRows(s), readRows(s, paths.panels), readRows(s, paths.actions + "&user_id=eq." + encodeURIComponent(s.me.id))]);
   if (!isCurrent(s)) return;
   const catalog = parseCardRows(cardRows);
   const privatePanels = parsePanels(panelRows);
