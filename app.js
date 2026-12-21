@@ -19,6 +19,55 @@ let openPopover = null, popoverPinned = false;
 const initialFilters = () => ({ cat: 'all', year: 'all', month: 'all', sortKeys: ['comments'], flags: new Set(), priceMin: null, priceMax: null });
 let state = initialFilters();
 const expandedGroups = new Set();
+
+// 비슷한 상품 그룹: 조사된 카드 코드는 명시 매핑, 새 카드는 상품명 키워드로 자동 분류
+const SIMILAR_MAP = {"가열식 가습기": "DUPJrJYk0rv DUb3pUYEr_G DUiP85OEQCm Dg7ap08TdgO DhAgeL0H8kw DgxWYKSywSi Dg6OW6gGvvk DhAcFEASKnD Dg80wiIEl3_ DgoHVc_zfOJ Dgd55V1mECW DgycjHtlAe8 DgtjvjeT54K Dg-Gr_hzDyf Dg_X7I6GFn3 DgZkpRcxI05 DgbTdCbn4Qo DgoafyWCFMc DgbQBUHtOUM Dg-k7qhhUga DgkJ48eTK46 DgunRlJzX-6 DhB84JGE3m7 DgoMtfzIxUc DgcOK0PE24t", "토스터/오븐/전자레인지/그릴": "DUPTBX8iTUE DU4Urc9k5oe DVDggdxEwx2 DVQUT7jiWYF DVzuVLXiex_ DWGUNJDiQvk DWf30R-idnL DWkk6jLE4fd DW2oAA7ieUZ DW1J1XKiT_N DXDeVq8GFgD DXQPlefB2KI DXWAQQNieiR Dgth8uvE9KL DhJmgQfTbhp", "프라이팬/웍/그릴팬": "DUPFp9EEqkj DUPgHEVEkEf DUQJN5QkvKv DUQHDucElpP DUS-Lgskn0v DUUYUmsE0U9 DUUYcgckipb DUZYAazk4Dw DUfp8SIkybe DUhQ7GIAYSx DUjvRVzEt9R DU4VKmvk0nu DVFLtBPE-rU DVGVHMWD9pp DVQoELHEo0X DVYNQhgiVlT DVpRikGkndK DVuZWY0ksNY DVuZB72k8Vp DVugLDhE_Zc DV2aRGzkrOp DV-kT3qkmdP DWDUCWMEh3M DWScs85EvMw DWfLBWME-o0 DWqJ9hIS5TT DWsFdq2gZge DWz7x_4AZsA DW3s9rUEs8G DW85bqUEqrK DXF32Q_k9fL DXIg-wjkzTw DXLOcLHkhUn DXNoXzXj1eR DXdF5u0kwAX DXvT-EevAkN DXxt1e4GWkR DhBuZ29ku-B Dg_fK1iEkW9 Dgl9M7IH2d2 DgoM2APEzvB Dg6ORcuE1HY DgmzqANSzSg DggdsTLk6WJ Dg4ZPm7RWAI DgjVHA0ox3G Dg7dVKrNiMK DhMAE3gE5AQ DhK2nRPFD-Q", "그릇/식기/접시": "DUPAWUvEyzH DUVjvnDE_8O DUhry5YkUkU DUuBa1VknGt DU9efDEEmWE DU9dazeiU1S DVZxk7QEhVY DVe8YW8k4c8 DVhhVXZEnE1 DVfumFhkjtT DVmmFJUE5de DVpPt3OkiK4 DVpPi_1Exjm DV7RSmGE6Mq DV7V9-Nkzl3 DWP2SZCEzmZ DWVHADaEzWT DWXyr98CUWd DWXjcEoDz_2 DWYBhbeStqy DWfTYJxE17m DWqsXNvE519 DXDQoYQk8mp DXIg7Sok9q_ DXIhMlHmb2A DXLCiLSkdLe DXNu1FpkvaA DXYnLHLGbES DXah-FiiCVs DXdEfC8D9Xx DXp3mD4E-x- DXqAPEKE5nh DXp-yfKDTBi Dg7d3W1E4fk Dg41FsUFCHb Dg93xTbE0tq DgxNg_dpdeP DhBwtJdRP29 Dg_VtRynwRG DgeWVCAvr6b Dg2JdJgvRwP DgwI7-win9v DgZjmimkhKI DhHvfewmayD DhKyf1cozl3", "조리도구 세트": "DUPDoROE8m- DUo3tilExgT DUnIh0TEUFZ DU4wEVoElRF DVFKwRQkwBk DVP7RiSEvUQ DVUpbVdk9Kb DVc6EtJEq59 DVpJeBDkgAS DV2IiB1kgle DV7TFF4klhv DWAaMmeArJh DWU19rsAXS9 DW32tK6jyBi DW8IYO6EXc_ DW-c9iAEvDE DXDSlI2k9RX DXiNuAbhRqW Dg5LFRdmDyU Dg6OQU1k4mL Dgv7KCgGcO- DhB8Y9BkjMk DgygAQAkuH1 Dg2os_filIC Dgbbnz3E2Mc", "매트리스커버/토퍼/패드": "DUNgqwKiRKx DVxPrk-EaVt DWNOCGUEpUa DWNS7ezExsb DWoZLxgj0-u DWqOws2EWdk DW5BAaWEVfY DXDUtumj650 DXX80IUEl1f DXdGasMEn_J DXbqEomgYxY DXvyWUVgXYh DgjEgaNE6rX Dg6JAOZk3Su DgkdP5guuJi Dg9qJj-DAfl DhFKqItFPfg", "인덕션/전기레인지": "DUPH7GFkgVO DUhIOW3kmb0 DUnPDzHieXN Dg86N-ruedE DgwvEYSydLr DhKURJMzsKS", "이불/침구/베개": "DUPHmcOkq3g DU61CTyk33c DU9eRhvElhO DVHvhjBEmN6 DVH5g6YE6Gg DVI47xSCUmq DVacQnTGW0b DVr0ZG-j2ng DVveAVLk8Hx DWNaAPSj4nY DWf20uRibtY DWjAhGJgT1H DWqwQDWgSkx DWunXyPkwX9 DWxLw45D6Y4 DWxWUQok9Fq DXCTfiygQWw DXK_Is8jxgm DXWeWtlElZx DXeXuKmD2MR DXnYsCaEyM_ Dg8uUIikoXq DgmyC1YH171 DgjDKmWkoYd Dgqqumdk3Nb DhCEuIuO8-J DgjUGUrCCO9 DgwyGCXlHa3 DgbU-skk9i4 DhJmi6ltGQb", "커피머신/커피용품": "DUPA_vJkiJL DUQf20dkgC9 DUjuBdCkwVB DVXD43sEltU DVYm6mok2yF DWBEKBfFLdO DWSjUeIE6jC DWUzgQEk2gv DWpgzD-EhqL DXmRIFbknYf Dg_e06zB8Be Dg6OC-CGBz0 Dg_Uch-E3D1 DgrjxuGIAka Dgj61LPCFdT Dgv3B8OI_zj DhILg1YSuHc", "롤팬/자동회전 조리기": "DUO7WczE8tB DUNdckZES_s DUUh7RzkXI7 DUuF1tkk-m_ DUuF4n5EmMf DUxBv-HktcN DVNCIuIj6X1 DVLdnjhDyBc DVN8YY-ExnJ DVPembXE8Jg DVTVgLpj8jk DVioC1AkUCJ DVtAEywkZ6z DWBZXy6kg18 DWGzY6Sj-SN DWfL98pE0wA DWnhHLhDa27 DWsWrEhkh6R DWqgSo4Ebi3 DW2y8fzEZiZ DW1Blk8E1dP DXEBfm8iS_m DXJX8Jrj5r5 DXNq1QVkzEM DXQzF8zkSin DXaU7cZEk27 DXqBRyHjwoy DXqHHTOj6x- DghndXVEr7R Dg1A7eFTLV8 DgpbtCEpE-w DgbLoTST6G3 DgdR9IUyMLK DgZ-4AhsORB DgupK05zbjC Dgh-FGqN19B DhFFeqCSLxJ DhK0dyrPd5p", "압력솥/밥솥": "DUNWabxACja DUkKRJ2kfX2 DVpRSlAEkCC DVuUuGBk2zF DVytW2bk1d7 DV4mVsAEnVe DV-YbiQktjk DWAbKARk0Bz DWfLgdMk1c- DWnCVyCE3kj DW6JFNFEsnS DXVYHb_ErwO DXTv3tpEcyg DXnX1qcEwkN DXpyxfQAax6 DhAjaLrlHck Dg2JZgaGbF0 DgkWLAVksCV DgzoGmmyAoK Dg8yXtLk7Hv Dgln_6GAIgx DgmpP38q8BY DhCfB2vkU94 DhCL3W6zhQg Dg6OTbsmD2Z", "전동 그라인더": "DUQaTpKky3S DURoSVakmIb DUhRtInkyy2 DVK4iR8kufe DVz-YFeEre- DV0PoPYkpGn DV7RDv9kz1j DWkbr0ik8-l DWm9LU5kzsm DW2qXH9k47d DW-Vc3DiaN5 DXk6tz3E3a- DXp_0l7iGEa Dgv9upGlH9A DgcImvDmBor DgbOyg5E5nq Dgu9VPnkSXn DhIYqOCmRP4", "믹서/블렌더/초퍼/다지기": "DUPH32Yk8cz DURpVFnE_cH DUTHfvGEbI0 DUWvnM1itsg DUcbYUAkXae DUqKO7-EaDv DU2qnLNkR7m DVIM21zEptU DVfe6Ufkqcs DVgjbHJkl_a DVpMD0NE3hj DVw-9ovkufO DVxYJNCEQ6W DWYDBUTDwWr DWq2vCrDTi1 DWyKj8PSBgr DW7vF2ok9i9 DXaimmnkw8e DXnh3gPkmAC DXt6AyqFAIx Dgqxjt8ztTo DgcoiMKS3g0 Dg6ORuNEg90 DhFlD3mSIPU DhKADJcG0u3 DhJx_evtXwB", "이동식TV/모니터": "DUQZfGej1fW DUmTph6EoyZ DUreM9NEg6g DWmuwZxzIwA DWsZeRIEj7t DgeBpV2kirq Dgv43b_kpn5", "캐리어": "DUR54LNieS8 DUUROQ0E3EN DUSzgyRE_KK DUW1LCKE6q5 DUZhZsIE3pt DUiZMdvkqLH DUuiS_TEmQn DU__jpFEwnS DVIanMKjxn- DVGtIYhkjoz DVOQppLkbJL DVdqOBLiaRE DVw5NUekufb DV7ixzPicr9 DV-fRMDE8Ln DWaFlYSkkpa DWnmR2dElLt DW-M2n3Bt5d DXEWWzvCZ2O DXEbu97if-K DXKApRKCZ1w DXabu5rkl7I DXY6FbODwgd DXiRBSAEkpB DXqzL6pEclW DgwU_8dx_oH Dg55zwmDHkT Dg6-heGySrl Dg4smA2FLV0 DgbUv25mYYO Dge4mfwJPb4 DhEf55CtYoA", "액자/인테리어소품": "DURlThSk4Ee DUrcP7lEymR DWfaQkvE0ri DXNrCBAE0lK DXZDcbAFBKc DXqC4v8Hzkk DhImrJhI5lm", "스팀/물걸레 청소기·밀대": "DURv3VEEtvh DVHyoEuExNA DVhc2NUE0qt DVpyE_bERyb DVpMCM8EqP5 DVrz8omk3x0 DVzi6GYk7cI DV7H9mOgY5_ DV90fS4AV4s DWFcg93kpNf DWKuCfFEwCq DWPqlETysFb DWScb9AkiIt DWVBZfKzjB4 DWfVlZmkzb5 DW-3LTZmRlP DXsfC4ijxCS Dg6RF_lmHe- DgquKRNo2H- DgjsZ8gGWa_ DhIdQK_g8s6", "욕실 환풍기": "DURffj2E5EP DV2D6eLgSSY Dg_zaG1kmNF DhJpurtTSUJ", "에어프라이어": "DUQKwDxkjLn DUekHbLk98e DU6rtGZkmNy DU9j2lBkkl9 DVFOYoFkmyR DVFU4AYkqAe DVGIM_tEczh DVSm9VpEkZl DVWKIMfEqDB DVcXu7MEqmD DWKwNc1EjHt DWJdBbBk-6_ DWL5FAZEyVF DWYqrFbhW46 DWdSDhgjEMx DWnCP4QEs03 DWp1b4mD1JI DW2ffNjEz6z DXWCSv3mbOC DXfsQALk4lu DXxtwNUEhyU Dgytpg7E5bl Dg_VzEmzInK Dg6JhWjI6td DgoAzjnE12T Dg7Sca3y-QM Dg9MFu_u72g Dg9vP3_yxNB Dgbo7AhnR6g DgcnJ7fkWYR Dgg6zToRhiJ DhIWk2bzADY DhKQHZeysEy", "주방·생활 수납/선반/서랍": "DUQMloNEXJj DUhDXFyE4UN DUfsjbOEmk0 DUpaKvMEXVL DUxq_Jak0Tl DU65JOsEy-4 DVQS1bqkgNX DVr0804EzjQ DVxnSi7k1Bt DV9zQiXEnPw DWfUXsak2RH DWnlHOty2Nh DWv5AndtNpC DXS0SmWmU45 DXVsX8PmICd DXVIALRE1gO DXacyLvSWoY DXltBA-FLdO DXmQ7Zek6Xe DXqA4hBkrVX DXp_uOeGQKf DhB8KjSiCgT Dg1-cUmxDOX Dg59KxFTa5r Dg82ouVEobQ DhABKnHv3K7 DhAk4CZhgxe Dg6LkIdkhXj Dg8tvdQErLe DgoQfDMGBt_ DgoFVZbErjY DhB89kfkr2b Dg7XD2hEyXO Dg_pwb8u6np DhApBLCyKRI DgjscWxsRNY DhFq_Lfxzfe", "수건/타월": "DUU2rYPiSvu DUwz-ATEXLd DUzLFMqkiph DU7ipsPk9DA DU9an_JE1CL DVFLsOgEzii DWC_7-nkicK DWV1RaYgLYp DWfv3hiyzQG DW5DOTtE5pf DXCAa1GkxMM DXVUynaj2i9 Dg9lsgbJAsN Dg_YBwBEqdb DhAOcXSIY5e Dg9-nc1o-97 DgmRNDgE4Lz DghHjC0lEaw DhB8wu6FRiv DhLHFEbOEo9", "가구(소파/의자/테이블)": "DUUSXHxksPC DUUT_axgd3W DUhMt7dEh4b DU4SPHzkqB0 DVaBOo3kvev DVe7cjWEpwp DVqVZwkifgF DVrxjV8AeI7 DWAa8bwEl4p DWYxefUgcUf DWlpk5bAZpG DWxYHjICeY3 DXDXQxVk00d DXF88-rAbwa DXbfmwZjufp DXslGejkqkM Dg9HtcfFNIn DgliyZKS4Ri Dgm1Eh1GNq3 DgfKRWkyiDi Dgh4_fKmpKt DhCvyqLEuYY Dg_U9axkugr DgZ9-6dHQW8 Dgd5pipHS1P DhCsTrkMPrV DhEc_5dkqaI", "러그/바닥매트": "DUS9oqUE27x DUW30sIEopC DUhysbME9dv DVAEPJjk-vC DVxE-ZIE7kS DWJUghJD8wu DWP4OoUEyJ8 DXbL5-uvOzK DXcFt_DkRtC DXxm4X3DzR6 Dg7WoeqTsTP DgyguZMCH8Z Dgd5pH6veOW DgmcOg5EpNg Dg2N6yfEr2Y Dg6OVRFGCke Dg6K9EpF99Y Dg2N9DROZ4E DgccrQVIx3- DhC3Vk0owTx DhFzFs2Iyi8 DhFReeFTCad DhKbfF6R2gf", "음식물처리기": "DUW1jCVEzVS DUdSQhjk2HX DUhIXVkk5LL DUsf99Sibw0 DU2LWQ-Epe_ DVe62nMD-zi DVpN-DtE7Jy DVu8AQfEhjn DV0FN9xkm0d DV-HRRUCRku DWH6g03k-y- DWP-XkjEvrz DWiAFQgGGcj DXA-sOVCZPL DXQPkMTEqfP DXX80dkic71 DXfr4iUiQjE Dg92nWllJYb Dg_9rHfye73 DhB7Ic5kmGc Dgjqn-xmq_C DgoY5NBPoHe Dgq_RgtIHa- Dgpv8npEzSo", "프린터/복합기": "DUXFx4xEpho DV54NihCQEj DgrqI3yI3Qq Dgyb9dES3wy DgjDL0HE5_E DhCS0o7kY72 Dgd2tbko1BW Dgq3rXrJudU Dgd5zeqPp9T DhIVCx1J2gO", "저압냄비": "DUb_9f_E184 DVHqlTrDyFG DV2pakpEVp1 DWNNrv-k4fi DWVBM0UkkkQ DWh4sZPAfqs DWxVQcykyjx DWzzgj6k6Nw DXDYYl4GOMa DXGloE2mS2R DXMCf3QFDoy DhB8PCZjDmj Dg1MQcWm4IP Dg_NkSlSlSu Dg_dhu5CC5G Dg_X-x2D3Gz Dg8yd95mwQE DgrYsIuI_BN DgtVSB3hjSZ DgxDM49RulZ DgpVPi2PQY1 Dg7MVPYMIjc", "청소기(기타)": "DUb_9eYkg0y DVdA9emE6JQ DWbTgW_kxy0 DW2gHb2E7bt DXvD6DzgZ51 Dg_eItHmCkG DgxQ7bgGnVo Dg7p0EWk9dl DguNH5eTpQA Dg3iodokitq", "싱크볼": "DUan3USkoD9 DUjww9jkxZh DUnbxkPkgZ8 DUwYL9-Eyoi DU4WdKAgRiH DVLCGK7CWhS DVkGIg2EvxA DV3P9vaicZd DV7NyIogXIL DXmiaSDknsJ DgdzANJk5kQ DghqbhyyoIt Dg6NtxcEkM2 DhKv0lLssiN", "히터/온풍기": "DUb3MzVEuki DUkstzoksC8 Dg8xWwQkmsi Dg_X85yEntd Dg6fc8OEZI3 DggY_OWpnTO DgtJJ5tkpD_ Dgv76G4Ent3 Dgod5L2kXJz Dgm93QPEse3 Dglr2ZUk0yA DgsN8NXEspx DguqM3PFAlt Dgt_g89GX6U DgmKQFRpWwv Dgmw1DjSuqF DgtXfz7I2Yg Dgb-Cd1lNik Dgjc_FpT4Nz DgrYgiiTxT6 DgzwLjuy4_c DgZum7bGExh DgycJRzkplx DgfFGytEpqJ DgtVQ8go6Av DgdsCrIiKlG DghHlBQzw-P DgzmVw-kbpS DhFf6_BSzt1 DhKZ8fEHVh1", "핫팩": "DUdU7HkDy5U DgtPiSCusjC Dge-OGdEqCx DgosxFjExvr", "칼/칼갈이/가위": "DUhNu1Ziv64 DVGKdYsDhK8 DWplHY5E31m DXp_b5eEv2H DgaA0bbStZY DhJxXp0kya5", "전기/탄소/온열매트": "DUg43q7E747 Dg4ZNDvPs8z DgeAvfUlKfL DgsUX5_pnAo DhBp4Ulh8F4 DgZ0uTRGZ44 DggaEg_Eo-t DgcKSvYyyIV Dgfczh0GNMS Dg5-fxsk-EM DgaCZ0ptb7_ DhJoxzbksyN", "커튼/블라인드": "DUhGBlIkUAl DVXmV8nk3ep DW42p4RiRFF DXdEDRREaGf", "밀폐/보관/정리용기": "DUhQUqZieFT DUr4KcHEflw DUse7AqCdRZ DU63GoSEx3f DU8DBKzkTJ- DVC_DaDjxQ6 DVFMSJUkpjS DVFPpcwk8o2 DVpPWzHkgO_ DVpQaDXE4ML DV7QvALEmKJ DWCylIukuu1 DWN1TL2kSz5 DWVcw-PkfsV DWfn0buCdNa DWoKDJ6gbXw DWxr0ofka0g DWzz52xk8Sy DW2cyUUD6Da DXDP-H8D_Cb DXF8XyDkn3t DXIdYuyn_7X DXLD6RgiTtt Dg35jxlgBDf DgubBwYjim9 DhB8anMDiZk DhAAZpWzfhK DgaCZF1mdBb Dgz4o1xyyn2 DguT2WuSMj_ Dgq4eOSQ5Ls DhH77tcOAev", "로봇청소기": "DUhI3uWkw8O DU9bL6TkmZJ DWz7cg9En8O DXF2h9ajyU- Dg9dxKdzBOM Dg7TCaKGdZR", "냄비/쿡웨어 세트": "DUhJj1lk9AD DUhJdq3EiH6 DUkXgzNE4jb DUmTD06EoYr DU495FNk98a DU7byFBEhck DU-wr5JkV6m DVFJPUqkwl6 DVFLGTMEiI_ DVIQmzHCbGU DVKxoeVkT8V DVVLwW1j5E1 DVXprmVDW2A DVX3YBVkgJZ DVczMTnEhlD DVceifZE0zY DVflywdk0H_ DVe9TzWk9Wg DVgjNRGjwN_ DVkvUnEk9mm DVryk95E7VU DVryAstErbe DVuZQzvEhkv DVu7s_tkvSC DVw2BUik5hM DVxggSQkps6 DVxA3kQAUNR DV7N2GzkdVs DV7s1dYCYRq DV92E61k_C- DV94orygaTm DWAZ_t2E78I DWC8tIHEz6z DWNnwWkkzZi DWP3MMEgQ5r DWS-zI4yPek DWXfkYiEt8B DWbinPUD_Gm DWkc1AsEg-9 DWkXnCPE6Ek DWk5dSLSzWY DWz4QhcEsBD DW0BjWGkarp DXF5v-Oj9i5 DXFkUHFk4A- DXEcoBPE8kv DXNrGdLj68a DXaivysmeIn DXeI_5OFKI4 DXdwvk3FfXS DXk2gi-ze16 DXvI1tEk84W DXxuF_mk6WX Dg_lrHGmfcJ Dg-Ug-uh_U5 Dg7aBEzmDTf Dg1BUnXhuwe Dg1xpdtJNMF DgoNDYxE4Q6 DgbhI9kBUxo Dgr4R7ITJBg DgyfUdDEweA Dg7akB2yScZ Dgeiyd8IDkQ DgbwPK3GPDw DhAc80jSN4_ Dgb-CsfNqXI DhFPmJyMmv6", "세제/캡슐세제": "DUhLg3OkpQA DVFoGjjElqM DgcaeUiTxXb Dg-PP-Ykm_r", "도마/커팅보드": "DUhHpYok0Xx DVITxc2kpOp DVZw7XVE98H DVsW6uVCQkg DV7RTsJEzpF DV-MJdHksdp DWNZnJ3mO7m DWOGiQMkgEF DWfRZlSEye0 DWkeE5iEsl1 DW812Fwj7pf DXIe-bQk_DA DXdJaxJlC6v DXfldnqkpok DXfsTAGGUJh DXnVJj4E437 DXtNck_maLP Dgv0oxmk967 Dg6VOHVPej2 DgwrM68mcAG Dgv8EG-lLSP Dg62HT4EszG Dg6OHa2E-ME", "홈캠/스마트홈": "DUjuTWCkgv5 DVcSB27ko-u DVzwplElFCY DW5HadvE5HS", "욕실용품": "DUmZY9Pk-Hh DWRSIbqk2i_ DWjOKXnkWb9 DXdUUOUCft8 DhB6wMdH7zT DgzbMp9giES DhB5cfrk-RO DgqrwkGvE_o DgtW1lbkocy", "롤링카트/쇼핑카트": "DUkoAwKj3zB DVYs43lEqFN DVbPOq_kc8Z DVuZy7yE9Ic DV0r9hRk5m- DWFmM9zExFh DWNBZoAk8zz DWd4jpbgchp DWkdqm8E4We DWnDDvtmCfS DW2pyYFFIsv DW5EdAxEkr8 DXX7ooDE2D2 Dg4Vfz3lKQV", "침구청소기": "DUphD-tE1sb DVXwli3gjdp DWaGiDjkzNw DWtTjk-Eptp DW7pMoVjhWT DgwkTQLGS0l", "휴지통/쓰레기통": "DUrcl3SkvXA DVPclTCEojc DWGz_k0SI0q DWP9W-bEyQL DWUwHf8k9tV DWi9TgrEz6I DW7rS5nEsDW DXGRAqnkq-X DXVUfxvktix DXahkj1E6ZY DXeOcZ5Tdny DXxp24Vknu4 Dg7JC0Dn2Se Dg_sik0FGnR DhAsqt2S1fb Dgbeqwbn3jU Dgo1837E2vc Dg0EXYFuIHG Dg8vzhfn_aD Dg7cEbDtmEB", "무선청소기": "DUz1b6pEavm DU9j0aIk6hf DU9t-yWE1cp DVDKWA1k3Ok DVNkJxak61B DVcUWlhEq-p DWJJgvRE8FV DWSby44D8zE DWkdZDLE6C3 DXdtJDBkbcl DhAuGlyBlGg Dg6Fi8LzVcw Dg_c0JwSxcQ DgnG_-vS5gW Dg92s9SzCXm DhIXycjCWyx", "빨래/세탁바구니": "DU2xJ8MFV0O DVM6-TFk6C5 DVpPypQkmO6 DV91XQGk4cu DWIrsL9ARR8 DWP0_TyD0Iw DWXqcIIEvTi DXF3j11E05K Dgw_0slE4Ew DgbO15Dn5VT DgpsO7dyuQH DgggfBnkrwm DgjdyCPocaG", "거울/조명/램프": "DU4UoGikzmW DVQCLd3khjc DWxcK3Tkh3S DXnarBmE-kM Dgd252rn8ug", "드라이기/헤어기기": "DU95trrEvp8 DVFM7qmEzVH DWBEI-TE6-n DhAumyPTUru Dgcud1-kljB DgqzAPXCLN3 DgglQrJhi96 DhEcxdhk0-0 DhJ_uvlFErI", "텀블러/물병/컵/보온병": "DVBZ_DiEpya DVGGiuRAeeB DWxNMuCkrI_ DXGiFY_jI8f DXp70Ezk9vW Dgy0lRsmNJZ Dgv9SaCALI0 DgoMus1kxZf", "선풍기/서큘레이터/실링팬": "DVDRBm0E-0x DWLQaiLSngZ DWm_b8zked8 DW2pCJEiTDB DXJKZkqmSgT DXN4eWfkV3G DXWWQ-GEh3Y DXapnnLk_6F DXfuXynEgzr DXnXyGAk_h_ DXrFTrjkppm DXskP4AzLVO DXsggzpk97a DXxyEnjH8m- DXv9e29EbJc DgcUPRhthuF DgcYrXSM94l", "냉장고/김치냉장고": "DVHwO28k1tk DXL4nAMCcPE DgcenqwEpdD Dg_VvSwoy5b Dg4SyUNBDhD DhHlL7ZA3q6", "스팀다리미/다리미/의류관리": "DVM_PUdk10W DVW9A4kE2JO DWcvjEWEkOv Dg9cX_CxLkB Dgulb1wzLwd DgcnOgdmdzn", "탈취제/방향제/향": "DVYaBajkXtA Dg8wav0E0E2 Dg_9RnxkxZn DgeLc5lT-jV DhCAvIRNOn8", "커트러리/수저": "DVfaNvIk3zb DVpOBpcgT1- DVu02ePCauJ DW49l4rE_D6 DW_fV79S1kF Dg3-I-FFBY0 Dg8uJ6KEx6Y DgoNLAsE4i4", "전기포트/주전자": "DVkuZRXj7PE DV7H1qGEvPq DWlApb6gZ1m DXIhC5YEqlL", "에어건/청소기기": "DVyEDD9iWNy DV7ztChkiQt DWXmAbEE1Xv DWnJpP5Ek1K DgbU3xcgD8_", "지퍼백/진공포장/압축팩": "DV4sjAVEhUJ Dg95Q6FlGPt", "수세미/행주/장갑": "DWVjnVvkdhx", "제습기/공기청정기": "DXCPL0kCYDK DXqJAfPieY9 DhAcnufmQxR Dg3zTzgTS51", "가방/파우치": "DXDV4Qiykf9", "마사지기/안마의자": "DXZSvd4iQvb DXfpWyXklce", "분리수거함": "DXahPSPk8lm Dgzre_vlJnp DhIOzOOTyEG DhHFphjI6PU", "옷걸이": "Dg1Sd7rCt7s", "가습기(기타)": "Dg-GQEiTHO2 Dg-MFFKDvlR DgbeFJuH4vg Dg_XgENn4rV Dg8zWg5TfjQ DgZssgkSY5D Dgl7ZtHkolk Dg9KnQhoHzx Dg_xdkqE5p1 Dggd-q8kjFa DgujBnnFGuO Dgn4MNDBBMF Dgqqxujk6yq Dgdysfvkpv4 Dg3tn0JktRq DgtLIWAo8cn Dgi6MeMSgad Dg6GMhymL_4 Dg-aFqJAJP6 Dglu0mXPlSk DglZEsek3B9", "정수기/연수기": "DgzhmrrIym0 DhIOBMrSGG8", "식기건조대/싱크정리": "Dg33Q1SmeFe", "트리/시즌소품": "DgZjIyEDxF5 DgudTsghO4z DgvoSepBEsK DgwkUyqIKHk DgeAZVAEqQh Dgd_JC2pojj DgaWuusiXUe", "세탁기/건조기": "DhB6Z4covr4", "커버(기타)": "Dg1GjnwICKZ"};
+const SIMILAR_BY_CODE = new Map();
+for (const [name, codes] of Object.entries(SIMILAR_MAP)) for (const code of codes.split(' ')) SIMILAR_BY_CODE.set(code, name);
+const SIMILAR_RULES = [
+  ['롤팬/자동회전 조리기', /롤팬|자동회전/], ['저압냄비', /저압냄비/], ['압력솥/밥솥', /압력솥|밥솥/],
+  ['에어프라이어', /에어프라이어/], ['캐리어', /캐리어/], ['프린터/복합기', /프린터|복합기/],
+  ['가열식 가습기', /가열식\s*가습기/], ['가습기(기타)', /가습기/], ['음식물처리기', /음식물처리기/],
+  ['매트리스커버/토퍼/패드', /매트리스\s*(커버|패드)|토퍼/], ['전기/탄소/온열매트', /탄소매트|전기매트|온열매트|전기요|전기담요/],
+  ['러그/바닥매트', /러그|바닥매트|시공\s*매트|테이블매트/], ['이불/침구/베개', /이불|침구|베개/],
+  ['히터/온풍기', /히터|온풍기/], ['선풍기/서큘레이터/실링팬', /선풍기|서큘레이터|실링팬/],
+  ['무선청소기', /무선청소기/], ['로봇청소기', /로봇청소기/], ['침구청소기', /침구청소기/],
+  ['스팀/물걸레 청소기·밀대', /스팀청소기|물걸레|청소밀대|스퀴지/], ['청소기(기타)', /청소기/],
+  ['믹서/블렌더/초퍼/다지기', /믹서|블렌더|초퍼|쵸퍼|다지기/], ['전동 그라인더', /그라인더/],
+  ['커피머신/커피용품', /커피머신|에스프레소/], ['토스터/오븐/전자레인지/그릴', /토스터|오븐|전자레인지|그릴/],
+  ['인덕션/전기레인지', /인덕션|전기레인지/], ['전기포트/주전자', /전기포트|주전자/],
+  ['냉장고/김치냉장고', /냉장고/], ['제습기/공기청정기', /제습기|공기청정기/],
+  ['드라이기/헤어기기', /드라이기|헤어드라이어/], ['스팀다리미/다리미/의류관리', /다리미|의류관리/],
+  ['욕실 환풍기', /환풍기/], ['에어건/청소기기', /에어건/], ['홈캠/스마트홈', /홈캠|홈카메라/],
+  ['이동식TV/모니터', /이동식\s*(스마트)?TV|모니터/], ['프라이팬/웍/그릴팬', /프라이팬|그릴팬|웍|코팅팬/],
+  ['냄비/쿡웨어 세트', /냄비|쿡웨어/], ['도마/커팅보드', /도마|커팅보드/],
+  ['그릇/식기/접시', /그릇|식기|접시/], ['커트러리/수저', /커트러리|수저/],
+  ['싱크볼', /싱크볼/], ['롤링카트/쇼핑카트', /롤링카트|폴딩카트|쇼핑카트/],
+  ['빨래/세탁바구니', /빨래바구니|세탁바구니/], ['분리수거함', /분리수거함/],
+  ['휴지통/쓰레기통', /휴지통|쓰레기통/], ['수건/타월', /수건|타월/],
+  ['밀폐/보관/정리용기', /밀폐용기|보관용기|냉동용기|쌀통|진공용기/],
+  ['주방·생활 수납/선반/서랍', /수납|선반|서랍|정리함/],
+  ['가구(소파/의자/테이블)', /소파|의자|테이블|책장|가구/],
+  ['조리도구 세트', /조리도구|키친툴|주방집게|토치/], ['칼/칼갈이/가위', /칼갈이|나이프|칼세트|가위/],
+  ['텀블러/물병/컵/보온병', /텀블러|물병|보온병/], ['액자/인테리어소품', /액자/],
+  ['트리/시즌소품', /트리/], ['커튼/블라인드', /커튼|블라인드/],
+  ['거울/조명/램프', /거울|조명|램프/], ['탈취제/방향제/향', /탈취제|방향제/],
+  ['핫팩', /핫팩/], ['세제/캡슐세제', /세제/], ['욕실용품', /샤워기|욕실/]
+];
+function similarGroupOf(el) {
+  if (el._similarGroup !== undefined) return el._similarGroup;
+  const code = String(el.dataset.cardId || '').replace(/^ig:/, '');
+  let group = SIMILAR_BY_CODE.get(code) || null;
+  if (!group) {
+    const title = el.querySelector('h3')?.textContent || '';
+    for (const [name, re] of SIMILAR_RULES) if (re.test(title)) { group = name; break; }
+  }
+  el._similarGroup = group;
+  return group;
+}
+let sortedCards = [];
+let expandedSimilar = null;
+
 const defaultYearOptions = [...$("yearSelect").options]; const defaultMonthOptions = [...$("monthSelect").options];
 const categoryButtons = [...$("filterbar").querySelectorAll('.segment[data-group="cat"] button[data-v]')];
 const SESSION_KEY = 'gift-list-session';
@@ -373,7 +422,7 @@ function endSession(message = '', focus = true) {
   $("adminBtn").hidden = true;
   $("who").textContent = "";
   state = initialFilters();
-  expandedGroups.clear();
+  expandedGroups.clear(); expandedSimilar = null; sortedCards = [];
   $("yearSelect").replaceChildren(...defaultYearOptions); $("yearSelect").value = 'all'; $("monthSelect").replaceChildren(...defaultMonthOptions);
   $("monthSelect").value = 'all';
   renderSortChips();
@@ -416,33 +465,92 @@ function renderCategoryCounts(results){
 }
 function apply(){
   const results=new Map(categoryButtons.map(b=>[b.dataset.v,{count:0,groups:new Set()}]));
-  function include(result, collapsedGroup){
-    if(!result)return false;
-    if(collapsedGroup){
-      if(result.groups.has(collapsedGroup))return false;
-      result.groups.add(collapsedGroup);
-    }
-    result.count++;
-    return true;
+  const matchingCommon = sortedCards.filter(c=>matchesCommonFilters(c));
+  const matching = state.cat==='all' ? matchingCommon : matchingCommon.filter(c=>c.dataset.cat===state.cat);
+  // 비슷한 상품 그룹별 매칭 카드 (정렬 순서 유지)
+  const similarMembers = new Map();
+  for(const c of matching){
+    const g=similarGroupOf(c);
+    if(g){ if(!similarMembers.has(g))similarMembers.set(g,[]); similarMembers.get(g).push(c); }
   }
-  for(const c of grid.children){
-    let show=false;
-    if(matchesCommonFilters(c)){
-      const {cat,group}=c.dataset;
-      const collapsedGroup=group&&!expandedGroups.has(group)?group:null;
-      const inAll=include(results.get('all'),collapsedGroup);
-      const inCategory=cat!=='all'&&include(results.get(cat),collapsedGroup);
-      show=state.cat==='all'?inAll:state.cat===cat&&inCategory;
+  const similarRep = new Map(); // group -> representative el
+  for(const [g,members] of similarMembers) if(members.length>=2) similarRep.set(g,members[0]);
+  const dupSeen = new Set();
+  const visible = new Set(); const panelMembers = [];
+  for(const c of matching){
+    const g=similarGroupOf(c);
+    if(g && similarRep.has(g)){
+      if(similarRep.get(g)===c) visible.add(c);
+      else if(expandedSimilar===g) panelMembers.push(c);
+      continue;
     }
-    c.style.display=show?'flex':'none';
+    const dup=c.dataset.group;
+    if(dup && !expandedGroups.has(dup)){
+      if(dupSeen.has(dup)) continue;
+      dupSeen.add(dup);
+    }
+    visible.add(c);
+  }
+  // 카테고리 카운트: 접힌 그룹은 범위마다 1장, 펼친 그룹은 표시 카드 전부
+  for(const [scope,result] of results){
+    const seen=new Set();
+    for(const c of matchingCommon){
+      if(scope!=='all' && c.dataset.cat!==scope) continue;
+      const g=similarGroupOf(c);
+      // 이 범위에서 그룹 멤버가 2장 이상인지
+      if(g && expandedSimilar!==g){
+        const members=matchingCommon.filter(x=>similarGroupOf(x)===g && (scope==='all'||x.dataset.cat===scope));
+        if(members.length>=2){ if(seen.has('s:'+g)) continue; seen.add('s:'+g); result.count++; continue; }
+      }
+      const dup=c.dataset.group;
+      if(dup && !expandedGroups.has(dup) && !(g&&similarRep.has(g))){
+        if(seen.has('d:'+dup)) continue; seen.add('d:'+dup);
+      }
+      result.count++;
+    }
   }
   renderCategoryCounts(teamActions?results:undefined);
+  // DOM 배치: 대표 카드 순서대로, 펼친 그룹 멤버는 대표 아래 전체 너비 패널에
+  const nodes=[];
+  for(const c of sortedCards){
+    if(!visible.has(c)) { c.style.display='none'; continue; }
+    c.style.display='flex';
+    nodes.push(c);
+    const g=similarGroupOf(c);
+    if(g && similarRep.get(g)===c && expandedSimilar===g && panelMembers.length){
+      const panel=document.createElement('div');
+      panel.className='similar-panel';
+      const head=document.createElement('div');
+      head.className='similar-panel-head';
+      head.textContent=g+' · 비슷한 상품 '+panelMembers.length+'개';
+      const inner=document.createElement('div');
+      inner.className='similar-grid';
+      for(const m of panelMembers){ m.style.display='flex'; inner.appendChild(m); }
+      panel.append(head,inner);
+      nodes.push(panel);
+    }
+  }
+  grid.replaceChildren(...nodes);
+  // 비슷한 상품 버튼 갱신 (대표 카드에만)
+  for(const c of sortedCards){
+    let btn=c.querySelector(':scope > .similar-btn');
+    const g=similarGroupOf(c);
+    const isRep = g && similarRep.get(g)===c;
+    if(isRep){
+      if(!btn){ btn=document.createElement('button'); btn.type='button'; btn.className='similar-btn'; c.appendChild(btn); }
+      const n=similarMembers.get(g).length-1;
+      btn.dataset.similarBtn=g;
+      btn.textContent='비슷한 상품 '+n+'개 '+(expandedSimilar===g?'접기 ▲':'펼치기 ▼');
+      btn.hidden=false;
+      const dupBtn=c.querySelector('[data-groupbtn]'); if(dupBtn) dupBtn.hidden=true;
+    } else if(btn) btn.hidden=true;
+  }
   grid.querySelectorAll('[data-groupbtn]').forEach(b=>{
     const g=b.dataset.groupbtn;
     const total=groupCounts.get(g)||0;
     b.textContent='동시 공구 '+total+'개 셀러 · '+(expandedGroups.has(g)?'접기':'펼치기');
   });
-  if (openPopover?.closest('.card').style.display === 'none') showPopover(null);
+  if (openPopover && !openPopover.closest('.card')?.offsetParent) showPopover(null);
 }
 function followerVal(c){
   const text=c.querySelector('div.sellerbar .followers b')?.textContent.trim().replace(/,/g,'')||'';
@@ -463,23 +571,29 @@ function sortByKeys(keys){
     for(const k of keys){ const r=cmpKey(a,b,k); if(r)return r; }
     return b.comments-a.comments||b.likes-a.likes||a.index-b.index;
   };
-  [...grid.children].forEach((el,index)=>{
-    const g=el.dataset.group;
+  const all=[...cards.values()].map(card=>card.el);
+  // 비슷한 그룹 크기 (전체 카드 기준 2장 이상만 묶음)
+  const similarSizes=new Map();
+  for(const el of all){ const g=similarGroupOf(el); if(g) similarSizes.set(g,(similarSizes.get(g)||0)+1); }
+  all.forEach((el,index)=>{
+    const sg=similarGroupOf(el);
+    const g=(sg&&similarSizes.get(sg)>=2)?'similar:'+sg:(el.dataset.group?'dup:'+el.dataset.group:null);
     const meta={el,count:followerVal(el),comments:+el.dataset.comments||0,likes:+el.dataset.likes||0,teamLikes:teamCount(el.dataset.cardId,'like'),index:el._originalPosition??index};
     if(!g){blocks.push([meta]);return;}
     if(!groups.has(g)){const block=[];groups.set(g,block);blocks.push(block);}
     groups.get(g).push(meta);
   });
   for(const block of blocks)block.sort(compare);
-  const rep=block=>{ // group representative per first key direction
+  const rep=block=>{
     const k=keys[0]; if(!k)return block[0];
     return [...block].sort((a,b)=>cmpKey(a,b,k))[0];
   };
   blocks.sort((a,b)=>compare(rep(a),rep(b)));
   showPopover(null);
-  for(const block of blocks)for(const {el} of block)grid.appendChild(el);
+  sortedCards=blocks.flatMap(block=>block.map(m=>m.el));
+  apply();
 }
-function applySort(){ sortByKeys(state.flags.has('fav')?['teamLikes','comments']:state.sortKeys); }function uploadMonths(){ return [...grid.children].map(c=>(c.dataset.upload||'').slice(0,7)).filter(m=>MONTH.test(m)); } function fillMonthOptions(){
+function applySort(){ sortByKeys(state.flags.has('fav')?['teamLikes','comments']:state.sortKeys); }function uploadMonths(){ return [...cards.values()].map(card=>card.el).map(c=>(c.dataset.upload||'').slice(0,7)).filter(m=>MONTH.test(m)); } function fillMonthOptions(){
   const sel=$("monthSelect");
   const months=[...new Set(uploadMonths().filter(m=>state.year==='all'||m.slice(0,4)===state.year).map(m=>m.slice(5,7)))].sort(); sel.replaceChildren(...defaultMonthOptions);
   months.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=parseInt(m,10)+'월';sel.appendChild(o);}); if(!months.includes(state.month))state.month='all'; sel.value=state.month; } function fillPeriods(){ const sel=$("yearSelect"); const years=[...new Set(uploadMonths().map(m=>m.slice(0,4)))].sort().reverse(); sel.replaceChildren(...defaultYearOptions); years.forEach(y=>{const o=document.createElement('option');o.value=y;o.textContent=y+'년';sel.appendChild(o);}); if(!years.includes(state.year))state.year='all'; sel.value=state.year; fillMonthOptions();
@@ -633,6 +747,13 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && openPopove
 grid.addEventListener('click', async e => {
   const s = session;
   if (!isCurrent(s)) return;
+  const similarBtn = e.target.closest('[data-similar-btn]');
+  if (similarBtn) {
+    const g=similarBtn.dataset.similarBtn;
+    expandedSimilar = expandedSimilar===g ? null : g;
+    apply();
+    return;
+  }
   const groupBtn = e.target.closest('[data-groupbtn]');
   if (groupBtn) {
     const g=groupBtn.dataset.groupbtn;
