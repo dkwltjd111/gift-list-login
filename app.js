@@ -250,7 +250,7 @@ async function loadTeamActions(s) {
     const changed = !sameTeamActions(teamActions, next);
     teamActions = next;
     setTeamNotice('');
-    if (changed) { renderActions(); apply(); }
+    if (changed) { renderActions(); applySort(); apply(); }
     grid.hidden = false;
   } catch {
     if (!isCurrent(s)) return;
@@ -321,7 +321,7 @@ async function enter(s) {
   grid.before(...beforeGrid);
   grid.after(...afterGrid);
   grid.replaceChildren(...[...cards.values()].map(card => card.el));
-  sortByKeys(state.sortKeys);
+  applySort();
   hideSkeleton();
   fillMonths();
   $("who").textContent = s.me.name + (s.me.is_admin === true ? " (관리자)" : "");
@@ -433,7 +433,7 @@ function followerVal(c){
 }
 function sortByKeys(keys){
   const groups=new Map(),blocks=[];
-  const val=(m,k)=>k==='comments'?m.comments:k==='likes'?m.likes:m.count;
+  const val=(m,k)=>k==='comments'?m.comments:k==='likes'?m.likes:k==='teamLikes'?m.teamLikes:m.count;
   const cmpKey=(a,b,k)=>{
     const va=val(a,k),vb=val(b,k);
     if(va===null&&vb!==null)return 1;
@@ -447,7 +447,7 @@ function sortByKeys(keys){
   };
   [...grid.children].forEach((el,index)=>{
     const g=el.dataset.group;
-    const meta={el,count:followerVal(el),comments:+el.dataset.comments||0,likes:+el.dataset.likes||0,index:el._originalPosition??index};
+    const meta={el,count:followerVal(el),comments:+el.dataset.comments||0,likes:+el.dataset.likes||0,teamLikes:teamCount(el.dataset.cardId,'like'),index:el._originalPosition??index};
     if(!g){blocks.push([meta]);return;}
     if(!groups.has(g)){const block=[];groups.set(g,block);blocks.push(block);}
     groups.get(g).push(meta);
@@ -461,7 +461,7 @@ function sortByKeys(keys){
   showPopover(null);
   for(const block of blocks)for(const {el} of block)grid.appendChild(el);
 }
-function fillMonths(){
+function applySort(){ sortByKeys(state.flags.has('fav')?['teamLikes','comments']:state.sortKeys); }function fillMonths(){
   const sel=$("monthSelect");
   const months=[...new Set([...grid.children].map(c=>(c.dataset.start||'').slice(0,7)).filter(m=>MONTH.test(m)))].sort().reverse();
   months.forEach(m=>{if(sel.querySelector('option[value="'+m+'"]'))return;const o=document.createElement('option');o.value=m;o.textContent=m.slice(0,4)+'년 '+parseInt(m.slice(5),10)+'월';sel.appendChild(o);});
@@ -478,7 +478,7 @@ $("filterbar").querySelectorAll('button.toggle').forEach(b=>b.onclick=()=>{
   b.classList.toggle('on');
   b.setAttribute('aria-pressed',b.classList.contains('on')?'true':'false');
   if(b.classList.contains('on'))state.flags.add(b.dataset.flag);
-  else state.flags.delete(b.dataset.flag);
+  else state.flags.delete(b.dataset.flag); applySort();
   apply();
 });
 document.querySelectorAll('#sortChips .sortchip').forEach(b=>b.addEventListener('click',()=>{
@@ -486,7 +486,7 @@ document.querySelectorAll('#sortChips .sortchip').forEach(b=>b.addEventListener(
   const i=state.sortKeys.indexOf(k);
   if(i>=0)state.sortKeys.splice(i,1); else state.sortKeys.push(k);
   renderSortChips();
-  sortByKeys(state.sortKeys);
+  applySort();
   apply();
 }));
 renderSortChips();
