@@ -116,6 +116,63 @@ function cardId(value) {
   if ((typeof value !== "string" && typeof value !== "number") || String(value).trim() === "") throw new Error("잘못된 카드 ID");
   return String(value);
 }
+
+function addCoupangPriceHelp(card) {
+  const row = [...card.querySelectorAll('.pricefield')].find(field => field.querySelector('dt')?.textContent.trim() === '시중가');
+  const price = row?.querySelector('dd');
+  if (!price) return;
+  const source = [...price.querySelectorAll('a[href]')].find(link => {
+    try {
+      const url = new URL(link.href);
+      return url.protocol === 'https:' && ['www.coupang.com', 'm.coupang.com', 'coupang.com'].includes(url.hostname) &&
+        /^\/(?:vp|vm)\/products\/\d+\/?$/.test(url.pathname);
+    } catch { return false; }
+  });
+  if (!source || price.querySelector('.coupang-price-help')) return;
+  const title = card.querySelector('h3')?.textContent.trim();
+  const help = document.createElement('details');
+  help.className = 'coupang-price-help';
+  const summary = document.createElement('summary');
+  summary.textContent = '쿠팡 링크가 안 열리나요?';
+  const explanation = document.createElement('p');
+  explanation.textContent = title ? '쿠팡 홈에서 카드 상품명을 검색하세요. 검색 결과는 기존 시중가 출처와 다를 수 있어요.' : '쿠팡 홈에서 카드 상품명을 검색해 보세요.';
+  const actions = document.createElement('div');
+  actions.className = 'coupang-price-actions';
+  const home = document.createElement('a');
+  home.href = 'https://www.coupang.com/';
+  home.target = '_blank';
+  home.rel = 'noopener noreferrer';
+  home.textContent = '쿠팡 홈 열기';
+  actions.append(home);
+  if (title) {
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = '상품명 복사';
+    const status = document.createElement('span');
+    status.setAttribute('role', 'status');
+    const manual = document.createElement('input');
+    manual.setAttribute('aria-label', '쿠팡에서 검색할 상품명');
+    manual.value = title;
+    manual.readOnly = true;
+    manual.hidden = true;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(title);
+        manual.hidden = true;
+        status.textContent = '상품명을 복사했어요.';
+      } catch {
+        manual.hidden = false;
+        manual.focus();
+        manual.select();
+        status.textContent = '선택된 상품명을 직접 복사하세요.';
+      }
+    });
+    actions.append(copy, status, manual);
+  }
+  help.append(summary, explanation, actions);
+  price.append(help);
+}
+
 function parseCardRows(rows) {
   if (!rows.length) throw new Error("카드가 비어 있습니다.");
   const parsed = new Map(), counts = new Map();
@@ -126,6 +183,7 @@ function parseCardRows(rows) {
     const bar = el?.querySelector('.sellerbar');
     const like = bar?.querySelector('button.favbtn'), hide = bar?.querySelector('button.hidebtn');
     if (parsed.has(id) || extra || !el?.matches('article.card') || !like || !hide || el.querySelector('[id], article')) throw new Error("잘못된 카드 HTML");
+    addCoupangPriceHelp(el);
     el.dataset.cardId = id;
     el._originalPosition = index;
     const group = el.dataset.group;
