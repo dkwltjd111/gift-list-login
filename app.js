@@ -573,8 +573,18 @@ function apply(){
       head.textContent=g+' · 비슷한 상품 '+panelMembers.length+'개';
       const inner=document.createElement('div');
       inner.className='similar-grid';
-      for(const m of panelMembers){ m.style.display='flex'; inner.appendChild(m); }
-      panel.append(head,inner);
+      for(const m of panelMembers){
+        m.style.display='flex';
+        // 펼친 멤버 카드 안에서는 펼치기 버튼을 숨긴다(중첩 펼치기 방지)
+        m.querySelectorAll(':scope > .similar-btn,[data-groupbtn]').forEach(b=>{ b.hidden=true; });
+        inner.appendChild(m);
+      }
+      // 펼친 영역 맨 아래에도 접기 버튼: 다시 위로 올라가지 않아도 접을 수 있게
+      const foot=document.createElement('button');
+      foot.type='button'; foot.className='similar-collapse-btn';
+      foot.dataset.similarBtn=g; foot.dataset.similarCollapse='1';
+      foot.textContent='비슷한 상품 '+panelMembers.length+'개 접기 ▲';
+      panel.append(head,inner,foot);
       nodes.push(panel);
     }
   }
@@ -619,7 +629,12 @@ function apply(){
       btn.textContent='비슷한 상품 '+n+'개 '+(expandedSimilar===g?'접기 ▲':'펼치기 ▼');
       btn.hidden=false;
       const dupBtn=c.querySelector('[data-groupbtn]'); if(dupBtn) dupBtn.hidden=true;
-    } else if(btn) btn.hidden=true;
+    } else {
+      if(btn) btn.hidden=true;
+      // 패널 멤버가 아닌 카드의 동시 공구 버튼은 복원(패널 안에서 숨겼던 것)
+      const dupBtn=c.querySelector('[data-groupbtn]');
+      if(dupBtn && !panelSet.has(c)) dupBtn.hidden=false;
+    }
   }
   grid.querySelectorAll('[data-groupbtn]').forEach(b=>{
     const g=b.dataset.groupbtn;
@@ -826,8 +841,18 @@ grid.addEventListener('click', async e => {
   const similarBtn = e.target.closest('[data-similar-btn]');
   if (similarBtn) {
     const g=similarBtn.dataset.similarBtn;
-    expandedSimilar = expandedSimilar===g ? null : g;
+    const collapsing = expandedSimilar===g;
+    // 아래 접기 버튼으로 접으면 대표 카드 위치로 자동 스크롤
+    const repCard = collapsing && similarBtn.dataset.similarCollapse
+      ? similarBtn.closest('.similar-panel')?.previousElementSibling : null;
+    expandedSimilar = collapsing ? null : g;
     apply();
+    if(repCard && repCard.isConnected){
+      // apply()의 스크롤 복원 프레임 이후에 이동
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        repCard.scrollIntoView({behavior:'smooth',block:'start'});
+      }));
+    }
     return;
   }
   const groupBtn = e.target.closest('[data-groupbtn]');
