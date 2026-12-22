@@ -486,7 +486,7 @@ function endSession(message = '', focus = true) {
 }
 
 // 13:47 list matching/group/sort behavior; fav and hidden now come from the shared team state.
-function matchesCommonFilters(c){
+function matchesCommonFilters(c, ignoreFav=false){
   let show=true;
   if(show&&(state.year!=='all'||state.month!=='all')){
     const upload=(c.dataset.upload||'').slice(0,7); show=MONTH.test(upload)&&(state.year==='all'||upload.slice(0,4)===state.year)&&(state.month==='all'||upload.slice(5,7)===state.month);
@@ -495,7 +495,7 @@ function matchesCommonFilters(c){
     const mp=parseInt(c.dataset.market,10);
     show=!isNaN(mp)&&(state.priceMin===null||mp>=state.priceMin)&&(state.priceMax===null||mp<=state.priceMax);
   }
-  if(show&&state.flags.has('fav'))show=teamCount(c.dataset.cardId, 'like')>0;
+  if(show&&state.flags.has('fav')&&!ignoreFav)show=teamCount(c.dataset.cardId, 'like')>0;
   if(show)show=state.flags.has('hidden')?teamCount(c.dataset.cardId, 'hide')>0:teamCount(c.dataset.cardId, 'hide')===0;
   return show;
 }
@@ -513,21 +513,35 @@ function apply(){
   const results=new Map(categoryButtons.map(b=>[b.dataset.v,{count:0,groups:new Set()}]));
   const matchingCommon = sortedCards.filter(c=>matchesCommonFilters(c));
   const matching = state.cat==='all' ? matchingCommon : matchingCommon.filter(c=>c.dataset.cat===state.cat);
-  // 비슷한 상품 그룹별 매칭 카드 (정렬 순서 유지)
+  // 찜한 것만에서는 찜한 카드가 대표 카드 형태 그대로 보이도록, 그룹 멤버는
+  // 찜 여부만 제외한 나머지 필터(기간·가격·숨김·카테고리) 기준으로 가져온다.
+  // 그래야 대표 카드만 찜했어도 펼치기로 비슷한 상품 전체를 볼 수 있다.
+  const favOn = state.flags.has('fav');
+  const poolCommon = favOn ? sortedCards.filter(c=>matchesCommonFilters(c,true)) : matchingCommon;
+  const pool = state.cat==='all' ? poolCommon : poolCommon.filter(c=>c.dataset.cat===state.cat);
+  // 비슷한 상품 그룹별 멤버 카드 (정렬 순서 유지)
   const similarMembers = new Map();
-  for(const c of matching){
+  for(const c of pool){
     const g=similarGroupOf(c);
     if(g){ if(!similarMembers.has(g))similarMembers.set(g,[]); similarMembers.get(g).push(c); }
   }
+  // 카테고리 카운트용: 현재 필터에 매칭된 카드 기준 그룹 대표 (기존 동작 유지)
   const similarRep = new Map(); // group -> representative el
-  for(const [g,members] of similarMembers) if(members.length>=2) similarRep.set(g,members[0]);
+  {
+    const matched = new Map();
+    for(const c of matching){
+      const g=similarGroupOf(c);
+      if(g){ if(!matched.has(g))matched.set(g,[]); matched.get(g).push(c); }
+    }
+    for(const [g,members] of matched) if(members.length>=2) similarRep.set(g,members[0]);
+  }
   const dupSeen = new Set();
-  const visible = new Set(); const panelMembers = [];
+  const visible = new Set();
   for(const c of matching){
     const g=similarGroupOf(c);
-    if(g && similarRep.has(g)){
-      if(similarRep.get(g)===c) visible.add(c);
-      else if(expandedSimilar===g) panelMembers.push(c);
+    if(g && similarMembers.get(g)?.length>=2){
+      // 일반 목록은 대표 1장만, 찜한 것만은 찜한 카드 전부를 대표 형태로 표시
+      if(favOn || similarMembers.get(g)[0]===c) visible.add(c);
       continue;
     }
     const dup=c.dataset.group;
@@ -536,6 +550,21 @@ function apply(){
       dupSeen.add(dup);
     }
     visible.add(c);
+  }
+  // 펼친 그룹의 패널 멤버: 이미 대표로 보이는 카드를 제외한 나머지 전부
+  const panelMembers = expandedSimilar
+    ? (similarMembers.get(expandedSimilar)||[]).filter(c=>!visible.has(c))
+    : [];
+  // 펼치기 버튼이 붙는 대표 카드와, 패널을 붙일 첫 대표 카드
+  const repCards = new Set(); const firstRepByGroup = new Map();
+  for(const c of visible){
+    const g=similarGroupOf(c);
+    if(!g) continue;
+    const members=similarMembers.get(g)||[];
+    if(members.length<2) continue;
+    if(!members.some(m=>!visible.has(m))) continue;
+    repCards.add(c);
+    if(!firstRepByGroup.has(g)) firstRepByGroup.set(g,c);
   }
   // 카테고리 카운트: 접힌 그룹은 범위마다 1장, 펼친 그룹은 표시 카드 전부
   for(const [scope,result] of results){
@@ -565,7 +594,7 @@ function apply(){
     c.style.display='flex';
     nodes.push(c);
     const g=similarGroupOf(c);
-    if(g && similarRep.get(g)===c && expandedSimilar===g && panelMembers.length){
+    if(g && firstRepByGroup.get(g)===c && expandedSimilar===g && panelMembers.length){
       const panel=document.createElement('div');
       panel.className='similar-panel';
       const head=document.createElement('div');
@@ -621,10 +650,10 @@ function apply(){
   for(const c of sortedCards){
     let btn=c.querySelector(':scope > .similar-btn');
     const g=similarGroupOf(c);
-    const isRep = g && similarRep.get(g)===c;
+    const isRep = repCards.has(c);
     if(isRep){
       if(!btn){ btn=document.createElement('button'); btn.type='button'; btn.className='similar-btn'; c.appendChild(btn); }
-      const n=similarMembers.get(g).length-1;
+      const n=similarMembers.get(g).filter(m=>!visible.has(m)).length;
       btn.dataset.similarBtn=g;
       btn.textContent='비슷한 상품 '+n+'개 '+(expandedSimilar===g?'접기 ▲':'펼치기 ▼');
       btn.hidden=false;
