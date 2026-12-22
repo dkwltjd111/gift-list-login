@@ -219,4 +219,7 @@ body.guide-on .team-notice,body.sellers-on .team-notice{display:none}
 .similar-panel{grid-column:1/-1;border:1px dashed var(--line2);border-radius:var(--radius);padding:16px;background:#fff}
 .similar-panel-head{font-weight:700;margin-bottom:14px}
 .similar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px;align-items:start}
+.similar-grid .similar-btn,.similar-grid [data-groupbtn]{display:none!important}
+.similar-collapse-btn{margin-top:16px;width:100%;padding:12px;border:1px solid var(--line2);border-radius:10px;background:var(--accent-tint);color:var(--accent-dark);font:600 14px inherit;cursor:pointer}
+.similar-collapse-btn:hover{border-color:var(--accent)}
 @media(max-width:640px){.similar-grid{grid-template-columns:1fr;gap:18px}}
