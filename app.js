@@ -578,7 +578,35 @@ function apply(){
       nodes.push(panel);
     }
   }
-  grid.replaceChildren(...nodes);
+  // DOM 순서가 그대로면 재배치하지 않는다. replaceChildren으로 포커스된 버튼이
+  // DOM에서 빠졌다 다시 들어가면 브라우저 스크롤 앵커링/포커스 상실이
+  // 동기 스크롤 복원 이후 프레임에서 스크롤을 상단으로 덮어쓴다(PR #9 부족분).
+  const current=[...grid.children];
+  const sameOrder=current.length===nodes.length&&current.every((n,i)=>n===nodes[i]);
+  if(!sameOrder){
+    const focused=grid.contains(document.activeElement)?document.activeElement:null;
+    const anchorCard=focused?.closest('.card')||nodes.find(n=>n.classList?.contains('card')&&n.getBoundingClientRect().bottom>0);
+    const anchorTop=anchorCard?anchorCard.getBoundingClientRect().top:null;
+    const token=grid._scrollRestoreToken=(grid._scrollRestoreToken||0)+1;
+    // 재배치 순간 페이지 높이가 줄어 스크롤이 클램프되지 않게 높이 고정
+    if(grid.offsetHeight)grid.style.minHeight=grid.offsetHeight+'px';
+    grid.replaceChildren(...nodes);
+    if(focused&&focused.isConnected)focused.focus({preventScroll:true});
+    const restoreScroll=()=>{
+      if(grid._scrollRestoreToken!==token)return;
+      if(anchorCard&&anchorTop!==null&&anchorCard.isConnected&&anchorCard.style.display!=='none'){
+        const delta=anchorCard.getBoundingClientRect().top-anchorTop;
+        if(delta)window.scrollBy(0,delta);
+      }else if(window.scrollY!==scrollY)window.scrollTo(0,scrollY);
+    };
+    restoreScroll();
+    // 앵커링/레이아웃 확정 후 프레임에서 한 번 더 복원
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(grid._scrollRestoreToken!==token)return;
+      grid.style.minHeight='';
+      restoreScroll();
+    }));
+  }
   // 비슷한 상품 버튼 갱신 (대표 카드에만)
   for(const c of sortedCards){
     let btn=c.querySelector(':scope > .similar-btn');
@@ -599,8 +627,6 @@ function apply(){
     b.textContent='동시 공구 '+total+'개 셀러 · '+(expandedGroups.has(g)?'접기':'펼치기');
   });
   if (openPopover && !openPopover.closest('.card')?.offsetParent) showPopover(null);
-  // 카드 재배치(replaceChildren)로 페이지 높이가 순간 줄어 스크롤이 상단으로 튀는 것을 방지
-  if (window.scrollY !== scrollY) window.scrollTo(0, scrollY);
 }
 function followerVal(c){
   const text=c.querySelector('div.sellerbar .followers b')?.textContent.trim().replace(/,/g,'')||'';
