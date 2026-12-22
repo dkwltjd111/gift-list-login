@@ -509,6 +509,7 @@ function renderCategoryCounts(results){
   }
 }
 function apply(){
+  const scrollY = window.scrollY;
   const results=new Map(categoryButtons.map(b=>[b.dataset.v,{count:0,groups:new Set()}]));
   const matchingCommon = sortedCards.filter(c=>matchesCommonFilters(c));
   const matching = state.cat==='all' ? matchingCommon : matchingCommon.filter(c=>c.dataset.cat===state.cat);
@@ -598,6 +599,8 @@ function apply(){
     b.textContent='동시 공구 '+total+'개 셀러 · '+(expandedGroups.has(g)?'접기':'펼치기');
   });
   if (openPopover && !openPopover.closest('.card')?.offsetParent) showPopover(null);
+  // 카드 재배치(replaceChildren)로 페이지 높이가 순간 줄어 스크롤이 상단으로 튀는 것을 방지
+  if (window.scrollY !== scrollY) window.scrollTo(0, scrollY);
 }
 function followerVal(c){
   const text=c.querySelector('div.sellerbar .followers b')?.textContent.trim().replace(/,/g,'')||'';
